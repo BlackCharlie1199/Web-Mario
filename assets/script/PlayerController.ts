@@ -19,10 +19,14 @@ export default class PlayerController extends cc.Component {
 
     // 剛體組件引用
     private rb: cc.RigidBody = null;
+    
+    private anim: cc.Animation = null;
+    private currentAnim: string = ""; // 記錄目前正在播哪一個動畫，避免重複播放
 
     onLoad() {
         this.rb = this.getComponent(cc.RigidBody);
 
+        this.anim = this.getComponent(cc.Animation);
         // 註冊鍵盤事件監聽
         cc.systemEvent.on(cc.SystemEvent.EventType.KEY_DOWN, this.onKeyDown, this);
         cc.systemEvent.on(cc.SystemEvent.EventType.KEY_UP, this.onKeyUp, this);
@@ -81,6 +85,14 @@ export default class PlayerController extends cc.Component {
         this.isGrounded = false;
     }
 
+    playAnimation(animName: string) {
+        // 如果現在已經在播這個動畫了，就不要重新開始，不然會卡幀
+        if (this.currentAnim === animName) return;
+        
+        this.currentAnim = animName;
+        this.anim.play(animName); // 播放對應名稱的 Clip
+    }
+
     update(dt: number) {
         // 取得目前的物理速度
         let velocity = this.rb.linearVelocity;
@@ -92,6 +104,17 @@ export default class PlayerController extends cc.Component {
             velocity.x = this.moveSpeed;
         } else {
             velocity.x = 0; // 沒按鍵時水平煞車
+        }
+
+        if (!this.isGrounded) {
+            // 1. 如果在半空中 -> 播放跳躍
+            this.playAnimation("mario_jump");
+        } else if (velocity.x !== 0) {
+            // 2. 如果在地上，且有水平速度 -> 播放走路
+            this.playAnimation("mario_walk");
+        } else {
+            // 3. 如果在地上，且沒在移動 -> 播放靜止站立
+            this.playAnimation("mario_idle");
         }
 
         // 將計算後的速度指定回剛體
