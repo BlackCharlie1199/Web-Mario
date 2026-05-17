@@ -12,6 +12,6 @@ export default class GameManager extends cc.Component {
         physicsManager.gravity = cc.v2(0, -1000);
 
         // 3. （選填）開啟物理除錯繪製線，方便在開發時看到碰撞邊框
-        // physicsManager.debugDrawFlags = cc.PhysicsManager.DrawBits.e_shapeBit;
+        physicsManager.debugDrawFlags = cc.PhysicsManager.DrawBits.e_shapeBit;
     }
 }

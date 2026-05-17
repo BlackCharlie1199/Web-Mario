@@ -98,8 +98,23 @@ export default class PlayerController extends cc.Component {
         this.rb.linearVelocity = velocity;
     }
 
-    // 💡 2D 物理引擎碰撞回呼：當碰觸到地面（Static 靜態牆壁/地面）時觸發
+    // 2D 物理引擎碰撞回呼
     onBeginContact(contact: cc.PhysicsContact, selfCollider: cc.PhysicsCollider, otherCollider: cc.PhysicsCollider) {
-        this.isGrounded = true;
+        
+        // 取得物理引擎計算出的真實「碰撞接觸點」陣列
+        let contactPoints = contact.getWorldManifold().points;
+        
+        if (contactPoints.length > 0) {
+            // 取第一個接觸點 (這是一個世界座標 World Position)
+            let point = contactPoints[0];
+            
+            // 將瑪利歐的中心點座標也轉換為世界座標，這樣才能在同一個基準上比較
+            let marioWorldY = this.node.convertToWorldSpaceAR(cc.v2(0, 0)).y;
+            
+            // 如果瑪利歐的中心點「高於」碰撞點，代表碰撞發生在他的下半身（腳底踩到東西）
+            if (marioWorldY > point.y) {
+                this.isGrounded = true;
+            }
+        }
     }
 }
