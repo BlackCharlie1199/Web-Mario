@@ -23,6 +23,19 @@ export default class PlayerController extends cc.Component {
     private anim: cc.Animation = null;
     private currentAnim: string = ""; // 記錄目前正在播哪一個動畫，避免重複播放
 
+    public isBig: boolean = false;
+
+    public isTransforming: boolean = false;
+
+    @property(cc.SpriteFrame)
+    transformSmallSprite: cc.SpriteFrame = null;
+
+    @property(cc.SpriteFrame)
+    transformMidSprite: cc.SpriteFrame = null;
+
+    @property(cc.SpriteFrame)
+    transformBigSprite: cc.SpriteFrame = null;
+
     onLoad() {
         this.rb = this.getComponent(cc.RigidBody);
 
@@ -85,6 +98,68 @@ export default class PlayerController extends cc.Component {
         this.isGrounded = false;
     }
 
+    public growUp() {
+        if (this.isBig || this.isTransforming) return; 
+        
+        this.isTransforming = true; // 宣告：我開始變身了！
+        this.isBig = true;
+        
+        // 變身期間強迫煞車停在原地
+        this.rb.linearVelocity = cc.v2(0, 0);
+        console.log("力量湧現！開始變身動畫！");
+
+        // 💡 使用 cc.tween 製作閃爍效果 (透明度 opacity 255<->0 切換)
+        cc.tween(this.node)
+            .to(0.05, { opacity: 0 })   // 消失
+            .to(0.05, { opacity: 255 }) // 出現
+            .to(0.05, { opacity: 0 })
+            .to(0.05, { opacity: 255 })
+            .to(0.05, { opacity: 0 })
+            .to(0.05, { opacity: 255 })
+            .call(() => {
+                // 動畫播完後，才真正改變物理碰撞框
+                let collider = this.getComponent(cc.PhysicsBoxCollider);
+                collider.size = cc.size(16, 32); 
+                collider.offset = cc.v2(0, 0); 
+                collider.apply(); 
+                
+                this.node.y += 8; // 往上提，防卡地板
+                this.isTransforming = false; // 變身結束，解除封印！
+            })
+            .start();
+    }
+
+    public hitByEnemy() {
+        if (this.isTransforming) return; // 變身期間無敵
+
+        if (this.isBig) {
+            console.log("哎呀！退化回小瑪利歐了！");
+            this.isTransforming = true;
+            this.isBig = false; 
+            
+            this.rb.linearVelocity = cc.v2(0, 0); // 煞車
+
+            cc.tween(this.node)
+                .to(0.05, { opacity: 0 })
+                .to(0.05, { opacity: 255 })
+                .to(0.05, { opacity: 0 })
+                .to(0.05, { opacity: 255 })
+                .call(() => {
+                    let collider = this.getComponent(cc.PhysicsBoxCollider);
+                    collider.size = cc.size(16, 16); 
+                    collider.offset = cc.v2(0, 0); 
+                    collider.apply(); 
+                    
+                    this.isTransforming = false;
+                })
+                .start();
+            
+        } else {
+            console.log("Game Over! 準備回到主選單");
+            cc.director.loadScene("Menu"); 
+        }
+    }
+
     playAnimation(animName: string) {
         // 如果現在已經在播這個動畫了，就不要重新開始，不然會卡幀
         if (this.currentAnim === animName) return;
@@ -94,6 +169,7 @@ export default class PlayerController extends cc.Component {
     }
 
     update(dt: number) {
+        if (this.isTransforming) return;
         // 取得目前的物理速度
         let velocity = this.rb.linearVelocity;
 
@@ -106,19 +182,22 @@ export default class PlayerController extends cc.Component {
             velocity.x = 0; // 沒按鍵時水平煞車
         }
 
+        let prefix = this.isBig ? "big_mario_" : "small_mario_";
+
         if (!this.isGrounded) {
-            // 1. 如果在半空中 -> 播放跳躍
-            this.playAnimation("mario_jump");
+            this.playAnimation(prefix + "jump"); // 變成例如 "small_mario_jump"
         } else if (velocity.x !== 0) {
-            // 2. 如果在地上，且有水平速度 -> 播放走路
-            this.playAnimation("mario_walk");
+            this.playAnimation(prefix + "walk"); // 變成例如 "small_mario_walk"
         } else {
-            // 3. 如果在地上，且沒在移動 -> 播放靜止站立
-            this.playAnimation("mario_idle");
+            this.playAnimation(prefix + "idle"); // 變成例如 "small_mario_idle"
         }
 
         // 將計算後的速度指定回剛體
         this.rb.linearVelocity = velocity;
+
+        if (this.node.y < -50) {
+            cc.director.loadScene("Menu");
+        }
     }
 
     // 2D 物理引擎碰撞回呼

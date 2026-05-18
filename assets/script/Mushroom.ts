@@ -3,11 +3,14 @@ const { ccclass, property } = cc._decorator;
 @ccclass
 export default class Mushroom extends cc.Component {
 
+    @property(cc.Float)
+    moveSpeed: number = 50;
+
     onLoad() {
         // 蘑菇一出生，就給它一個往右滑動的速度 (經典瑪利歐設定)
         let rb = this.getComponent(cc.RigidBody);
         if (rb) {
-            rb.linearVelocity = cc.v2(100, 0); // 100 是往右的速度，可以自己調整
+            rb.linearVelocity = cc.v2(this.moveSpeed, 0); // 100 是往右的速度，可以自己調整
         }
     }
 
@@ -19,9 +22,12 @@ export default class Mushroom extends cc.Component {
             // 💡 關鍵 1：取消物理碰撞！這樣瑪利歐就不會被蘑菇卡住或把蘑菇撞飛
             contact.disabled = true; 
 
-            console.log("美味！瑪利歐吃到蘑菇啦！");
+            let playerCtrl = otherCollider.node.getComponent("PlayerController");
 
             // TODO: 之後在這裡加入「讓瑪利歐變大」的程式碼
+            if (playerCtrl) {
+                playerCtrl.growUp();
+            }
             
             // 💡 關鍵 2：蘑菇被吃掉了，所以要把這個節點消滅
             this.node.destroy();

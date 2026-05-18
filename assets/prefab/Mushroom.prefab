@@ -175,6 +175,7 @@
       "__id__": 1
     },
     "_enabled": true,
+    "moveSpeed": 50,
     "_id": ""
   },
   {
