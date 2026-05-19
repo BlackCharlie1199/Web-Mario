@@ -31,6 +31,19 @@ export default class Mushroom extends cc.Component {
             
             // 💡 關鍵 2：蘑菇被吃掉了，所以要把這個節點消滅
             this.node.destroy();
+        } else if (otherCollider.node.name === "Goomba") {
+            contact.disabled = true;
+        } else {
+            let normal = contact.getWorldManifold().normal;
+            
+            // 💡 如果 normal.x 不等於 0，代表撞到了「垂直的牆壁」
+            if (normal.x !== 0) {
+                // 將蘑菇的速度正負號反轉！
+                this.moveSpeed *= -1; 
+                
+                // 重新賦予剛體反向的速度 (注意 Y 軸要保留原本的速度，這樣才不會影響它掉落)
+                this.getComponent(cc.RigidBody).linearVelocity = cc.v2(this.moveSpeed, this.getComponent(cc.RigidBody).linearVelocity.y);
+            }
         }
     }
 }

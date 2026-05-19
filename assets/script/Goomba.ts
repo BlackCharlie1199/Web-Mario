@@ -6,7 +6,11 @@ export default class Enemy extends cc.Component {
     @property(cc.Float)
     moveSpeed: number = -100; // 預設往左走 (負數)
 
+    @property(cc.SpriteFrame)
+    deadSprite: cc.SpriteFrame = null;
+
     private rb: cc.RigidBody = null;
+    private isDead: boolean = false;
 
     onLoad() {
         this.rb = this.getComponent(cc.RigidBody);
@@ -16,6 +20,8 @@ export default class Enemy extends cc.Component {
     }
 
     onBeginContact(contact: cc.PhysicsContact, selfCollider: cc.PhysicsCollider, otherCollider: cc.PhysicsCollider) {
+
+        if (this.isDead) return;
         
         // 情況 A：如果碰到的是瑪利歐
         if (otherCollider.node.name === "Player") {
@@ -25,19 +31,32 @@ export default class Enemy extends cc.Component {
 
             // 頭頂座標 = 中心座標 + 碰撞框高度的一半
             let enemyCollider = selfCollider.getComponent(cc.PhysicsBoxCollider);
-            let enemyTopY = this.node.convertToWorldSpaceAR(cc.v2(0, 0)).y + (enemyCollider.size.height / 2);
+            let enemyY = this.node.convertToWorldSpaceAR(cc.v2(0, 0)).y;
             
-            if (marioFootY > enemyTopY - 3) {
-                console.log("踩扁敵人啦！");
-                
-                // 1. 給瑪利歐一個往上彈的力量，重現經典的「踩踏反彈」手感
+            if (marioFootY > enemyY - 4) {
+                this.isDead = true;
+
+                // 2. 給瑪利歐一個往上彈的力量
                 let playerRb = otherCollider.node.getComponent(cc.RigidBody);
                 if (playerRb) {
-                    playerRb.linearVelocity = cc.v2(playerRb.linearVelocity.x, 400); // 400 是反彈高度
+                    playerRb.linearVelocity = cc.v2(playerRb.linearVelocity.x, 200); 
                 }
 
-                // 2. 敵人被消滅 (之後可以換成扁掉的圖片再消失，現在先直接刪除)
-                this.node.destroy();
+                this.scheduleOnce(() => {
+                    this.rb.linearVelocity = cc.v2(0, 0); 
+                    this.rb.type = cc.RigidBodyType.Static; // 變靜態免疫重力
+                    selfCollider.enabled = false; // 變成幽靈
+                    
+                    // 換成扁掉的圖片
+                    let sprite = this.getComponent(cc.Sprite);
+                    if (sprite && this.deadSprite) {
+                        sprite.spriteFrame = this.deadSprite;
+                    }
+                }, 0);
+
+                this.scheduleOnce(() => {
+                    this.node.destroy();
+                }, 0.5);
 
             } else {
                 // 如果不是從上面踩，那就是從側面或下面撞到 -> 瑪利歐受傷！
@@ -54,7 +73,7 @@ export default class Enemy extends cc.Component {
             }
         } 
         // 情況 B：如果碰到的是牆壁或水管 (不是玩家，也不是地板)
-        else if (otherCollider.node.name !== "Player") {
+        else if (otherCollider.node.name !== "Mushroom") {
             
             // 透過物理引擎的法向量 (Normal) 判斷是不是撞到垂直的牆壁
             let normal = contact.getWorldManifold().normal;

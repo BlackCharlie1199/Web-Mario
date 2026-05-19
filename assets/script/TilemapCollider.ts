@@ -4,46 +4,45 @@ const { ccclass, property } = cc._decorator;
 export default class TilemapCollider extends cc.Component {
 
     onLoad() {
-        // 取得這個節點上的 TiledMap 組件
         let tiledMap = this.getComponent(cc.TiledMap);
         
-        // 讀取我們在 Tiled 軟體中建立名為 "colliders" 的物件層
-        let objectGroup = tiledMap.getObjectGroup("colliders");
+        // 💡 建立一個清單，告訴程式我們要讀取哪兩個層，並幫生出來的節點命名
+        let layersToLoad = [
+            { layerName: "Ground", nodeName: "Ground" },
+            { layerName: "OneWay", nodeName: "OneWay" }
+        ];
 
-        if (!objectGroup) {
-            console.warn("找不到名為 'colliders' 的物件層，請檢查 Tiled 設定！");
-            return;
-        }
+        // 用迴圈把 Ground 和 OneWay 兩層都讀出來
+        for (let i = 0; i < layersToLoad.length; i++) {
+            let layerInfo = layersToLoad[i];
+            let objectGroup = tiledMap.getObjectGroup(layerInfo.layerName);
 
-        // 取得該層裡面所有的矩形物件
-        let objects = objectGroup.getObjects();
-        
-        // 迴圈遍歷每一個矩形，幫它們加上實體碰撞框
-        for (let i = 0; i < objects.length; i++) {
-            let obj = objects[i];
+            if (!objectGroup) {
+                console.warn(`找不到名為 '${layerInfo.layerName}' 的物件層！`);
+                continue; // 找不到就跳過，繼續找下一層
+            }
 
-            // 建立一個新的空白節點來放置碰撞剛體
-            let colliderNode = new cc.Node();
-            colliderNode.name = "collider_" + i;
-            this.node.addChild(colliderNode); // 將它設為地圖的子節點
-
-            // 設定節點的位置 (根據 Tiled 讀取到的座標)
-            colliderNode.x = obj.x;
-            colliderNode.y = obj.y;
-
-            // 1. 加上靜態剛體 (Static，不受重力影響)
-            let rb = colliderNode.addComponent(cc.RigidBody);
-            rb.type = cc.RigidBodyType.Static;
-
-            // 2. 加上方形碰撞框
-            let collider = colliderNode.addComponent(cc.PhysicsBoxCollider);
+            let objects = objectGroup.getObjects();
             
-            // 調整碰撞框的大小與中心點偏移 (因為 Tiled 的原點計算與 Cocos 略有不同)
-            collider.size = cc.size(obj.width, obj.height);
-            collider.offset = cc.v2(obj.width / 2, -obj.height / 2);
-            
-            // 套用變更
-            collider.apply();
+            for (let j = 0; j < objects.length; j++) {
+                let obj = objects[j];
+                let colliderNode = new cc.Node();
+                
+                // 💡 最關鍵的一行：把生出來的節點命名為 Ground 或 OneWay！
+                colliderNode.name = layerInfo.nodeName; 
+                this.node.addChild(colliderNode); 
+
+                colliderNode.x = obj.x;
+                colliderNode.y = obj.y;
+
+                let rb = colliderNode.addComponent(cc.RigidBody);
+                rb.type = cc.RigidBodyType.Static;
+
+                let collider = colliderNode.addComponent(cc.PhysicsBoxCollider);
+                collider.size = cc.size(obj.width, obj.height);
+                collider.offset = cc.v2(obj.width / 2, -obj.height / 2);
+                collider.apply();
+            }
         }
     }
 }
