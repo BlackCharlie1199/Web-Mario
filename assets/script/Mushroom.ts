@@ -6,15 +6,21 @@ export default class Mushroom extends cc.Component {
     @property(cc.Float)
     moveSpeed: number = 50;
 
-    onLoad() {
-        // 蘑菇一出生，就給它一個往右滑動的速度 (經典瑪利歐設定)
+    private isSpawning: boolean = true;
+
+    public startMoving() {
+        this.isSpawning = false;
         let rb = this.getComponent(cc.RigidBody);
+
         if (rb) {
-            rb.linearVelocity = cc.v2(this.moveSpeed, 0); // 100 是往右的速度，可以自己調整
+            // 恢復為動態剛體，開始受重力與碰撞影響
+            rb.type = cc.RigidBodyType.Dynamic; 
+            rb.linearVelocity = cc.v2(this.moveSpeed, 0); 
         }
     }
 
     onBeginContact(contact: cc.PhysicsContact, selfCollider: cc.PhysicsCollider, otherCollider: cc.PhysicsCollider) {
+        if (this.isSpawning) return;
         
         // 檢查碰到蘑菇的人是不是瑪利歐 (Player)
         if (otherCollider.node.name === "Player") {

@@ -13,7 +13,7 @@ export default class PlayerController extends cc.Component {
     skidFriction: number = 800;  // 沒按按鍵、或是反方向煞車時的摩擦力
 
     @property(cc.Float)
-    initialJumpForce: number = 260; // 起跳瞬間的微小初始速度 (不暴衝)
+    initialJumpForce: number = 150; // 起跳瞬間的微小初始速度 (不暴衝)
 
     @property(cc.Float)
     jumpHoldForce: number = 1300;   // 按住跳躍鍵時，每秒持續往上追加的推力
@@ -32,6 +32,9 @@ export default class PlayerController extends cc.Component {
 
     @property(cc.AudioClip)
     dieSound: cc.AudioClip = null;     // 犧牲時的音效 (mariodie)
+
+    @property(cc.AudioClip)
+    jumpSound: cc.AudioClip = null;
 
     // 鍵盤狀態記錄
     private leftDown: boolean = false;
@@ -126,6 +129,10 @@ export default class PlayerController extends cc.Component {
     }
 
     jump() {
+
+        if (this.jumpSound) {
+            cc.audioEngine.playEffect(this.jumpSound, false);
+        }
         this.isGrounded = false;
         this.isJumping = true;  // 進入蓄力狀態
         this.jumpTimer = 0;
@@ -233,6 +240,10 @@ export default class PlayerController extends cc.Component {
                     this.isTransforming = false;
                     this.isInvincible = true;
 
+                    this.initialJumpForce = 150; // 起跳瞬間的微小初始速度 (不暴衝)
+
+                    this.jumpHoldForce = 1300;   // 按住跳躍鍵時，每秒持續往上追加的推力
+
                     cc.tween(this.node)
                         // repeat 7 次，每次閃爍透明度 0 到 255
                         .repeat(7, 
@@ -280,8 +291,7 @@ export default class PlayerController extends cc.Component {
                 .by(0.6, { y: -400 }, { easing: 'cubicIn' })  // 加速墜落到螢幕最下方，掉出畫面
                 .call(() => {
                     // 6. 重新開啟物理引擎（為下一局做準備），並載入主選單
-                    cc.director.getPhysicsManager().enabled = true;
-                    cc.director.loadScene("Menu"); 
+                    cc.director.loadScene(cc.director.getScene().name);
                 })
                 .start();
         }
@@ -438,11 +448,10 @@ export default class PlayerController extends cc.Component {
         // 彈跳演出 (往上彈高一點 150，這樣掉到坑底也能看到他噴出來)
         cc.tween(this.node)
             .delay(0.2)
-            .by(0.3, { y: 150 }, { easing: 'cubicOut' }) 
+            .by(0.3, { y:  250}, { easing: 'cubicOut' }) 
             .by(0.6, { y: -500 }, { easing: 'cubicIn' }) 
             .call(() => {
-                cc.director.getPhysicsManager().enabled = true;
-                cc.director.loadScene("Menu"); 
+                cc.director.loadScene(cc.director.getScene().name);
             })
             .start();
     }

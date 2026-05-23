@@ -9,8 +9,11 @@ export default class Enemy extends cc.Component {
     @property(cc.SpriteFrame)
     deadSprite: cc.SpriteFrame = null;
 
+    @property(cc.AudioClip)
+    dieSound: cc.AudioClip = null;
+
     private rb: cc.RigidBody = null;
-    private isDead: boolean = false;
+    public isDead: boolean = false;
 
     onLoad() {
         this.rb = this.getComponent(cc.RigidBody);
@@ -28,13 +31,18 @@ export default class Enemy extends cc.Component {
             // 腳底座標 = 中心座標 - 碰撞框高度的一半
             let marioCollider = otherCollider.getComponent(cc.PhysicsBoxCollider);
             let marioFootY = otherCollider.node.convertToWorldSpaceAR(cc.v2(0, 0)).y - (marioCollider.size.height / 2);
+            let marioFootX = otherCollider.node.convertToWorldSpaceAR(cc.v2(0, 0)).x - (marioCollider.size.width / 2);
 
             // 頭頂座標 = 中心座標 + 碰撞框高度的一半
             let enemyCollider = selfCollider.getComponent(cc.PhysicsBoxCollider);
             let enemyY = this.node.convertToWorldSpaceAR(cc.v2(0, 0)).y;
+            let enemyX = this.node.convertToWorldSpaceAR(cc.v2(0, 0)).x;
             
             if (marioFootY > enemyY - 4) {
                 this.isDead = true;
+                if (this.dieSound) {
+                    cc.audioEngine.playEffect(this.dieSound, false);
+                }
 
                 // 2. 給瑪利歐一個往上彈的力量
                 let playerRb = otherCollider.node.getComponent(cc.RigidBody);
