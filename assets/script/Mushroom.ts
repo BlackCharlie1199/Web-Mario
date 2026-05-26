@@ -37,7 +37,7 @@ export default class Mushroom extends cc.Component {
             
             // 💡 關鍵 2：蘑菇被吃掉了，所以要把這個節點消滅
             this.node.destroy();
-        } else if (otherCollider.node.name === "Goomba") {
+        } else if (otherCollider.node.name === "Goomba" || otherCollider.node.name === "Coopa") {
             contact.disabled = true;
         } else {
             let normal = contact.getWorldManifold().normal;

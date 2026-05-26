@@ -1,3 +1,4 @@
+import UIManager from "./UIManager";
 const { ccclass, property } = cc._decorator;
 
 enum KoopaState {
@@ -13,7 +14,7 @@ export default class Koopa extends cc.Component {
     walkSpeed: number = 40; 
 
     @property(cc.Float)
-    slideSpeed: number = 250; 
+    slideSpeed: number = 150; 
 
     // 💡 1. 改用字串來記錄你在編輯器裡做好的動畫名稱 (Animation Clip Name)
     @property(cc.String)
@@ -53,13 +54,18 @@ export default class Koopa extends cc.Component {
     }
 
     onBeginContact(contact: cc.PhysicsContact, selfCollider: cc.PhysicsCollider, otherCollider: cc.PhysicsCollider) {
-        if (otherCollider.node.name === "Player") {
+        if (otherCollider.node.name === "Mushroom") {
+            contact.disabled = true;
+            return;
+        } else if (otherCollider.node.name === "Player") {
             contact.disabled = true;
             let marioFootY = otherCollider.node.convertToWorldSpaceAR(cc.v2(0, 0)).y;
             let koopaTopY = this.node.convertToWorldSpaceAR(cc.v2(0, 0)).y;
             let playerRb = otherCollider.node.getComponent(cc.RigidBody);
 
-            if (marioFootY > koopaTopY + 4) {
+            let marioVelocityY = playerRb ? playerRb.linearVelocity.y : 0;
+
+            if (marioFootY > koopaTopY + 4 && marioVelocityY <= 0) {
                 if (playerRb) playerRb.linearVelocity = cc.v2(playerRb.linearVelocity.x, 250);
 
                 if (this.currentState === KoopaState.WALKING) {
@@ -70,7 +76,7 @@ export default class Koopa extends cc.Component {
                 } else if (this.currentState === KoopaState.SHELL_SLIDING) {
                     this.changeToShellIdle();
                 }
-            } else {
+            } else if (marioVelocityY <= 0) {
                 if (this.currentState === KoopaState.WALKING || this.currentState === KoopaState.SHELL_SLIDING) {
                     // 💡 修正 1：加上 disabled = true，讓龜殼不會被瑪利歐的肉體擋住停下！
                     contact.disabled = true; 
@@ -91,6 +97,9 @@ export default class Koopa extends cc.Component {
 
             // 💡 修正 2：如果龜殼正在飆車，而且撞到了其他敵人 (假設你的栗寶寶節點叫 "Goomba")
             if (this.currentState === KoopaState.SHELL_SLIDING && otherCollider.node.name === "Goomba") {
+                if (UIManager.instance) {
+                    UIManager.instance.addScore(100);
+                }
                 
                 // 讓龜殼像戰車一樣穿透過去，不要被怪物的物理框擋住
                 contact.disabled = true; 
@@ -106,7 +115,7 @@ export default class Koopa extends cc.Component {
 
             // 原本的邏輯：撞到真正的牆壁、水管，進行反彈
             let normal = contact.getWorldManifold().normal;
-            if (normal.x !== 0) {
+            if (Math.abs(normal.x) > 0.5){
                 this.currentScaleX *= -1;
                 this.node.scaleX = this.currentScaleX;
 

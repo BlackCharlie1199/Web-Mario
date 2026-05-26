@@ -71,6 +71,7 @@ export default class QuestionBlock extends cc.Component {
                             cc.tween(mushroom)
                                 .by(1, { y: this.node.height }) 
                                 .call(() => {
+                                    mushroom.zIndex = this.node.zIndex + 1;
                                     let mushroomScript = mushroom.getComponent("Mushroom");
                                     if (mushroomScript) {
                                         mushroomScript.startMoving();

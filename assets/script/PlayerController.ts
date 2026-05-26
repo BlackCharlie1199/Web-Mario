@@ -1,13 +1,14 @@
+import UIManager from "./UIManager";
 const { ccclass, property } = cc._decorator;
 
 @ccclass
 export default class PlayerController extends cc.Component {
 
     @property(cc.Float)
-    maxSpeed: number = 150;      // 最高跑速
+    maxSpeed: number = 80;      // 最高跑速
 
     @property(cc.Float)
-    accel: number = 400;         // 起跑的加速度
+    accel: number = 300;         // 起跑的加速度
 
     @property(cc.Float)
     skidFriction: number = 800;  // 沒按按鍵、或是反方向煞車時的摩擦力
@@ -265,6 +266,9 @@ export default class PlayerController extends cc.Component {
             // ==========================================
             console.log("瑪利歐英勇犧牲！啟動經典死亡演出！");
             this.isTransforming = true; // 鎖定操作狀態
+            if (UIManager.instance) {
+                UIManager.instance.loseLife();
+            }
             // 1. 播放悲壯的死亡音效
             if (this.dieSound) {
                 cc.audioEngine.playEffect(this.dieSound, false);
@@ -291,7 +295,13 @@ export default class PlayerController extends cc.Component {
                 .by(0.6, { y: -400 }, { easing: 'cubicIn' })  // 加速墜落到螢幕最下方，掉出畫面
                 .call(() => {
                     // 6. 重新開啟物理引擎（為下一局做準備），並載入主選單
+                if (UIManager.currentLives > 0) {
+                    console.log("還有命！重新挑戰本關卡！");
                     cc.director.loadScene(cc.director.getScene().name);
+                } else {
+                    console.log("GAME OVER！回到主選單！");
+                    cc.director.loadScene("Menu"); // 沒命了，踢回首頁！
+                }
                 })
                 .start();
         }
@@ -427,6 +437,10 @@ export default class PlayerController extends cc.Component {
         
         console.log("掉出世界外！強制犧牲！");
         this.isTransforming = true; 
+
+        if (UIManager.instance) {
+            UIManager.instance.loseLife();
+        }
         
         // 播放死亡音效
         if (this.dieSound) {
@@ -451,7 +465,13 @@ export default class PlayerController extends cc.Component {
             .by(0.3, { y:  250}, { easing: 'cubicOut' }) 
             .by(0.6, { y: -500 }, { easing: 'cubicIn' }) 
             .call(() => {
-                cc.director.loadScene(cc.director.getScene().name);
+                if (UIManager.currentLives > 0) {
+                    console.log("還有命！重新挑戰本關卡！");
+                    cc.director.loadScene(cc.director.getScene().name);
+                } else {
+                    console.log("GAME OVER！回到主選單！");
+                    cc.director.loadScene("Menu"); // 沒命了，踢回首頁！
+                }
             })
             .start();
     }
