@@ -461,7 +461,7 @@ export default class PlayerController extends cc.Component {
 
         // 彈跳演出 (往上彈高一點 150，這樣掉到坑底也能看到他噴出來)
         cc.tween(this.node)
-            .delay(0.2)
+            .delay(0.5)
             .by(0.3, { y:  250}, { easing: 'cubicOut' }) 
             .by(0.6, { y: -500 }, { easing: 'cubicIn' }) 
             .call(() => {

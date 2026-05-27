@@ -1,3 +1,4 @@
+import UIManager from "./UIManager";
 const { ccclass, property } = cc._decorator;
 
 @ccclass
@@ -45,6 +46,8 @@ export default class Flag extends cc.Component {
 
     private loadNextScene() {
         console.log(`準備切換到場景: ${this.nextSceneName}`);
+        UIManager.currentLives = 3;
+        UIManager.totalScore = 0;
         cc.director.loadScene(this.nextSceneName);
     }
 }
