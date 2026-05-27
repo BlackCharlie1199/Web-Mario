@@ -22,6 +22,9 @@
 
 ---
 
+### Usage
+
+    Use WASD to controll mario. You only have 3 lifes to complete each level. Once you are hit by enemy when you are small mario or drop into void, your life will be dudcted by 1. If you run out of your life before finishing current level, you will be redirected to the level select menu and progress will lose. 
 
 ### Web page link
 
