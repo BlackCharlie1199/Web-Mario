@@ -31,8 +31,3 @@
 
     https://github.com/BlackCharlie1199/Web-Mario
 
-<style>
-table th{
-    width: 100%;
-}
-</style>
