@@ -26,8 +26,3 @@
 ### Web page link
 
     https://mario-2dfcd.web.app/
-
-### Github link
-
-    https://github.com/BlackCharlie1199/Web-Mario
-
